@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>期末复习助手 - 路飞陪你学习</title>
+<style>
+:root {
+  --bg: #f8fafc; --card: #fff; --text: #0f172a; --muted: #64748b;
+  --accent: #ef4444; --blue: #3b82f6; --green: #22c55e; --yellow: #f59e0b;
+  --border: #e2e8f0; --radius: 16px; --shadow-sm: 0 1px 2px rgba(0,0,0,.04);
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,.06), 0 2px 4px -2px rgba(0,0,0,.04);
+  --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.08), 0 4px 6px -4px rgba(0,0,0,.04);
+  --font: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:var(--font); background:var(--bg); color:var(--text); min-height:100vh; line-height:1.6; -webkit-font-smoothing:antialiased; }
+
+/* Topbar */
+.topbar {
+  background:#fff; border-bottom:1px solid var(--border); padding:14px 32px;
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+.topbar .countdown { font-size:15px; font-weight:600; letter-spacing:-.01em; }
+.topbar .countdown span { color:var(--accent); }
+.topbar .date { font-size:13px; color:var(--muted); }
+.topbar button { background:var(--text); color:#fff; border:none; padding:7px 16px; border-radius:8px;
+  cursor:pointer; font-size:13px; font-weight:500; transition:all .15s; }
+.topbar button:hover { background:#334155; }
+
+/* Tabs */
+.tabs { display:flex; background:#fff; border-bottom:1px solid var(--border); padding:0 32px; gap:4px; }
+.tab-btn { padding:14px 20px; border:none; background:none; cursor:pointer; font-size:14px;
+  color:var(--muted); border-bottom:2px solid transparent; transition:all .15s; font-weight:500; }
+.tab-btn:hover { color:var(--text); }
+.tab-btn.active { color:var(--text); border-bottom-color:var(--text); }
+.tab-content { display:none; padding:28px 32px; max-width:1200px; margin:0 auto; }
+.tab-content.active { display:block; animation: fadeIn .2s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+
+/* Cards */
+.card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow-sm); border:1px solid var(--border); padding:24px; margin-bottom:16px; }
+.card h3 { margin-bottom:14px; font-size:15px; font-weight:600; letter-spacing:-.01em; }
+
+/* Task Layout */
+.task-layout { display:flex; gap:24px; }
+.subjects-panel { width:220px; flex-shrink:0; }
+.subjects-panel ul { list-style:none; }
+.subjects-panel li { padding:9px 14px; border-radius:8px; cursor:pointer; margin-bottom:2px;
+  display:flex; align-items:center; gap:10px; font-size:14px; transition:all .12s; }
+.subjects-panel li:hover { background:#f1f5f9; }
+.subjects-panel li.selected { background:#eff6ff; font-weight:600; color:var(--blue); }
+.subjects-panel li .dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.subjects-panel li .del { margin-left:auto; color:#cbd5e1; cursor:pointer; font-size:14px; transition:color .12s; }
+.subjects-panel li .del:hover { color:var(--accent); }
+.subjects-panel .add-subj { display:flex; gap:6px; margin-top:10px; }
+.subjects-panel .add-subj input { flex:1; padding:7px 10px; border:1px solid var(--border); border-radius:8px; font-size:13px; outline:none; transition:border .15s; }
+.subjects-panel .add-subj input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(59,130,246,.1); }
+.subjects-panel .add-subj button { padding:7px 14px; background:var(--text); color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:13px; font-weight:500; }
+
+.tasks-panel { flex:1; }
+.tasks-panel .filters { display:flex; gap:6px; margin-bottom:16px; }
+.tasks-panel .filters button { padding:6px 14px; border:1px solid var(--border); border-radius:100px; background:#fff; cursor:pointer; font-size:13px; color:var(--muted); transition:all .12s; }
+.tasks-panel .filters button.active { background:var(--text); color:#fff; border-color:var(--text); }
+.task-row { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:8px; transition:background .1s; }
+.task-row:hover { background:#f8fafc; }
+.task-row+.task-row { border-top:1px solid #f1f5f9; }
+.task-row input[type=checkbox] { width:18px; height:18px; cursor:pointer; accent-color:var(--green); }
+.task-row .tag { font-size:11px; padding:3px 10px; border-radius:100px; color:#fff; white-space:nowrap; font-weight:500; }
+.task-row .title { flex:1; font-size:14px; }
+.task-row .title.done { text-decoration:line-through; color:#cbd5e1; }
+.task-row .deadline { font-size:12px; color:var(--muted); }
+.task-row .deadline.urgent { color:#ef4444; font-weight:600; animation: blink-warn 1s ease-in-out infinite; }
+.task-row .deadline.soon { color:#f59e0b; font-weight:500; }
+@keyframes blink-warn { 0%,100%{opacity:1} 50%{opacity:.5} }
+.task-row .del-btn { background:none; border:none; color:#cbd5e1; cursor:pointer; font-size:16px; padding:2px 6px; border-radius:4px; transition:all .12s; }
+.task-row .del-btn:hover { color:var(--accent); background:#fef2f2; }
+.add-task { display:flex; gap:8px; margin-top:14px; }
+.add-task input { flex:1; padding:9px 14px; border:1px solid var(--border); border-radius:8px; font-size:14px; outline:none; transition:border .15s; }
+.add-task input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(59,130,246,.1); }
+.add-task select { padding:9px 14px; border:1px solid var(--border); border-radius:8px; font-size:14px; outline:none; background:#fff; }
+.add-task button { padding:9px 22px; background:var(--text); color:#fff; border:none; border-radius:8px; cursor:pointer; font-size:14px; font-weight:500; transition:all .15s; }
+.add-task button:hover { background:#334155; }
+
+/* Pomodoro */
+.pomodoro-wrap { text-align:center; }
+.pomodoro-wrap .pomo-subj-row { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:8px; }
+.pomodoro-wrap .pomo-subj-row label { font-size:14px; color:var(--muted); }
+.pomodoro-wrap .pomo-subj-row select { padding:7px 12px; border-radius:8px; border:1px solid var(--border); font-size:14px; outline:none; background:#fff; }
+.timer-circle { width:240px; height:240px; margin:24px auto; position:relative; }
+.timer-circle svg { transform:rotate(-90deg); }
+.timer-circle .time { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  font-size:48px; font-weight:700; font-family:"SF Mono","Cascadia Code",Consolas,monospace; color:var(--text); letter-spacing:-.02em; }
+.timer-circle .status { position:absolute; top:67%; left:50%; transform:translateX(-50%);
+  font-size:12px; color:var(--muted); font-weight:500; text-transform:uppercase; letter-spacing:.05em; }
+.pomo-controls { display:flex; gap:10px; justify-content:center; margin:20px 0; }
+.pomo-controls button { padding:10px 24px; border:none; border-radius:100px; font-size:14px; font-weight:600; cursor:pointer; transition:all .15s; }
+.pomo-controls .btn-start { background:var(--text); color:#fff; }
+.pomo-controls .btn-start:hover { background:#334155; }
+.pomo-controls .btn-pause { background:var(--yellow); color:#fff; }
+.pomo-controls .btn-pause:hover { opacity:.9; }
+.pomo-controls .btn-reset { background:#f1f5f9; color:var(--text); }
+.pomo-controls .btn-reset:hover { background:#e2e8f0; }
+.pomo-controls button:disabled { opacity:.4; cursor:not-allowed; }
+.presets { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
+.presets button { padding:7px 14px; border:1px solid var(--border); border-radius:100px; background:#fff; cursor:pointer; font-size:12px; color:var(--muted); transition:all .12s; }
+.presets button.active { background:var(--text); color:#fff; border-color:var(--text); }
+.today-count { margin-top:16px; font-size:14px; color:var(--muted); font-weight:500; }
+
+/* Schedule */
+.schedule-nav { display:flex; align-items:center; justify-content:center; gap:20px; margin-bottom:20px; }
+.schedule-nav button { padding:8px 18px; border:1px solid var(--border); border-radius:8px; background:#fff; cursor:pointer; font-size:13px; transition:all .12s; }
+.schedule-nav button:hover { background:#f1f5f9; }
+.schedule-nav span { font-weight:600; font-size:15px; }
+.schedule-table { width:100%; border-collapse:collapse; border-radius:var(--radius); overflow:hidden; }
+.schedule-table th,.schedule-table td { border:1px solid var(--border); padding:10px; text-align:center; font-size:13px; }
+.schedule-table th { background:#f8fafc; font-weight:600; color:var(--muted); }
+.schedule-table th.today { background:#eff6ff; color:var(--blue); }
+.schedule-table td { height:80px; vertical-align:top; cursor:pointer; transition:background .1s; }
+.schedule-table td:hover { background:#f8fafc; }
+.schedule-table .entry { display:block; padding:4px 8px; margin:2px 0; border-radius:6px; color:#fff; font-size:11px; cursor:pointer; font-weight:500; }
+.schedule-table .entry:hover { opacity:.85; }
+
+/* Stats */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; }
+.stat-num { font-size:40px; font-weight:700; color:var(--text); letter-spacing:-.02em; }
+.stat-label { font-size:13px; color:var(--muted); margin-bottom:4px; font-weight:500; }
+.bar-chart { display:flex; align-items:flex-end; gap:16px; height:180px; padding:8px 0; }
+.bar-item { text-align:center; flex:1; }
+.bar-item .bar { width:100%; border-radius:6px 6px 0 0; margin:0 auto; min-width:28px; }
+.bar-item .label { font-size:11px; margin-top:8px; color:var(--muted); }
+.bar-item .val { font-size:12px; font-weight:600; margin-bottom:4px; }
+
+/* Timeline */
+.timeline { position:relative; padding-left:24px; }
+.timeline::before { content:''; position:absolute; left:8px; top:4px; bottom:4px; width:2px; background:var(--border); border-radius:1px; }
+.tl-item { position:relative; margin-bottom:16px; padding-left:28px; }
+.tl-item::before { content:''; position:absolute; left:-20px; top:4px; width:10px; height:10px; border-radius:50%; border:2px solid var(--blue); background:#fff; }
+.tl-item .tl-time { font-size:12px; color:var(--muted); margin-bottom:2px; }
+.tl-item .tl-body { font-size:14px; display:flex; align-items:center; gap:8px; }
+.tl-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.tl-empty { font-size:14px; color:var(--muted); text-align:center; padding:20px; }
+
+/* Modal */
+.modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(15,23,42,.5); z-index:1000; justify-content:center; align-items:center; backdrop-filter:blur(4px); }
+.modal.show { display:flex; }
+.modal-inner { background:#fff; border-radius:var(--radius); padding:28px; min-width:340px; max-width:440px; box-shadow:var(--shadow-lg); border:1px solid var(--border); }
+.modal-inner h3 { margin-bottom:18px; font-size:17px; font-weight:600; }
+.modal-inner input,.modal-inner select { width:100%; padding:10px 14px; border:1px solid var(--border); border-radius:8px; font-size:14px; margin-bottom:14px; outline:none; }
+.modal-inner input:focus,.modal-inner select:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(59,130,246,.1); }
+.modal-inner .btns { display:flex; gap:8px; justify-content:flex-end; }
+.modal-inner .btns button { padding:9px 22px; border:none; border-radius:8px; cursor:pointer; font-size:14px; font-weight:500; transition:all .12s; }
+.modal-inner .btns .btn-ok { background:var(--text); color:#fff; }
+.modal-inner .btns .btn-ok:hover { background:#334155; }
+.modal-inner .btns .btn-cancel { background:#f1f5f9; color:var(--text); }
+.modal-inner .btns .btn-cancel:hover { background:#e2e8f0; }
+
+/* Luffy pet */
+#luffy { position:fixed; bottom:30px; right:30px; z-index:999; cursor:grab; user-select:none; width:200px; height:200px; will-change:transform,left,top; filter:drop-shadow(0 4px 12px rgba(0,0,0,.15)); }
+#luffy:active { cursor:grabbing; }
+#luffy img { display:block; width:100%; height:100%; object-fit:contain; image-rendering:pixelated; will-change:transform; }
+#luffy-effects { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; display:none; }
+@keyframes lf-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+#luffy.state-idle img { animation: lf-bob 2s ease-in-out infinite; }
+.luffy-bubble { position:fixed; z-index:1000; background:#fff; border:1px solid var(--border);
+  border-radius:10px; padding:8px 14px; font-size:13px; color:var(--text); max-width:200px;
+  text-align:center; pointer-events:none; opacity:0; transform:translateY(5px); transition:all .2s; box-shadow:var(--shadow-md); }
+.luffy-bubble.show { opacity:1; transform:translateY(0); }
+.luffy-bubble::after { content:''; position:absolute; bottom:-6px; left:50%; transform:translateX(-50%) rotate(45deg);
+  width:12px; height:12px; background:#fff; border-right:1px solid var(--border); border-bottom:1px solid var(--border); }
+
+
+/* Dark mode */
+body.dark { --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --muted: #94a3b8; --border: #334155; }
+body.dark .topbar { background:#1e293b; }
+body.dark .tabs { background:#1e293b; }
+body.dark .presets button { background:#1e293b; }
+body.dark .pomo-controls .btn-reset { background:#334155; color:#e2e8f0; }
+body.dark .luffy-bubble { background:#1e293b; color:#e2e8f0; }
+body.dark .luffy-bubble::after { background:#1e293b; border-color:var(--border); }
+body.dark .schedule-table th { background:#1e293b; }
+body.dark .schedule-table th.today { background:#1e3a5c; }
+body.dark .modal-inner { background:#1e293b; }
+body.dark .modal-inner input,.dark .modal-inner select { background:#0f172a; color:#e2e8f0; border-color:#334155; }
+body.dark .modal-inner .btn-cancel { background:#334155; color:#e2e8f0; }
+body.dark .task-row:hover { background:#1e293b; }
+body.dark .task-row+.task-row { border-color:#1e293b; }
+body.dark .subjects-panel li:hover { background:#1e293b; }
+body.dark .subjects-panel li.selected { background:#1e3a5c; }
+body.dark .subjects-panel .add-subj input { background:#0f172a; color:#e2e8f0; }
+body.dark .add-task input,.dark .add-task select { background:#0f172a; color:#e2e8f0; }
+body.dark .schedule-nav button { background:#1e293b; }
+body.dark .schedule-nav button:hover { background:#334155; }
+body.dark .topbar button { background:#e2e8f0; color:#0f172a; }
+body.dark .topbar button:hover { background:#fff; }
+body.dark .tasks-panel .filters button { background:#1e293b; }
+body.dark .pomo-controls .btn-start { background:#e2e8f0; color:#0f172a; }
+body.dark .pomo-controls .btn-start:hover { background:#fff; }
+body.dark .add-task button { background:#e2e8f0; color:#0f172a; }
+body.dark .add-task button:hover { background:#fff; }
+body.dark .subjects-panel .add-subj button { background:#e2e8f0; color:#0f172a; }
+body.dark .schedule-table td:hover { background:#1a2535; }
+body.dark .presets button.active { background:#e2e8f0; color:#0f172a; }
+
+/* Shake for pomodoro urgency */
+@keyframes lf-shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-3px)} 75%{transform:translateX(3px)} }
+#luffy.pomo-urgent img { animation: lf-shake 0.3s ease-in-out infinite !important; }
+/* Sweat drops */
+.sweat-drop { position:absolute; width:4px; height:8px; background:#3b82f6; border-radius:50%; animation: sweat-fall 1s ease-in infinite; }
+@keyframes sweat-fall { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(30px)} }
+/* Angry tint */
+#luffy.pomo-paused img { filter: brightness(0.8) saturate(1.5) hue-rotate(-10deg); }
+/* Hearts */
+.heart { position:absolute; font-size:16px; pointer-events:none; animation: heart-float 1s ease-out forwards; }
+@keyframes heart-float { 0%{opacity:1;transform:translateY(0) scale(1)} 100%{opacity:0;transform:translateY(-40px) scale(1.5)} }
+/* Drag handle */
+.task-row .drag-handle { color:#cbd5e1; cursor:grab; font-size:14px; margin-right:-4px; user-select:none; }
+.task-row.drag-over { border-top:2px solid var(--blue); }
+/* Undo toast */
+.undo-toast { position:fixed; bottom:80px; left:50%; transform:translateX(-50%); background:var(--text); color:#fff;
+  padding:10px 20px; border-radius:100px; font-size:14px; z-index:2000; cursor:pointer; box-shadow:var(--shadow-lg);
+  opacity:0; transition:opacity .2s; pointer-events:none; }
+.undo-toast.show { opacity:1; pointer-events:auto; }
+/* Dark mode toggle */
+.dark-toggle { display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px; color:var(--muted); }
+.dark-toggle .switch { width:40px; height:22px; background:#cbd5e1; border-radius:11px; position:relative; transition:background .2s; }
+.dark-toggle .switch::after { content:''; position:absolute; width:18px; height:18px; background:#fff; border-radius:50%; top:2px; left:2px; transition:transform .2s; }
+body.dark .dark-toggle .switch { background:#3b82f6; }
+body.dark .dark-toggle .switch::after { transform:translateX(18px); }
+
+@media (max-width:768px) {
+  .task-layout { flex-direction:column; }
+  .subjects-panel { width:100%; }
+  .stats-grid { grid-template-columns:1fr 1fr; }
+  .tabs { padding:0 16px; }
+  .tab-content { padding:20px 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── 顶栏 ── -->
+<div class="topbar">
+  <span class="countdown" id="countdown">点击设置考试日期</span>
+  <span class="date" id="today"></span>
+  <span class="dark-toggle" onclick="toggleDark()"><span class="switch"></span>深色</span>
+  <button onclick="showExamModal()">设置考试日期</button>
+</div>
+
+<!-- ── 标签 ── -->
+<div class="tabs">
+  <button class="tab-btn active" data-tab="tasks">任务清单</button>
+  <button class="tab-btn" data-tab="pomodoro">番茄钟</button>
+  <button class="tab-btn" data-tab="schedule">日程表</button>
+  <button class="tab-btn" data-tab="stats">进度统计</button>
+</div>
+
+<!-- ── 任务清单 ── -->
+<div class="tab-content active" id="tab-tasks">
+  <div class="task-layout">
+    <div class="subjects-panel card">
+      <h3>科目</h3>
+      <ul id="subject-list"></ul>
+      <div class="add-subj">
+        <input id="new-subject" placeholder="新科目名称" onkeydown="if(event.key==='Enter')addSubject()">
+        <button onclick="addSubject()">+</button>
+      </div>
+    </div>
+    <div class="tasks-panel card">
+      <div class="filters">
+        <button class="active" data-filter="all" onclick="setFilter('all',this)">全部</button>
+        <button data-filter="undone" onclick="setFilter('undone',this)">未完成</button>
+        <button data-filter="done" onclick="setFilter('done',this)">已完成</button>
+      </div>
+      <div id="task-list"></div>
+      <div class="add-task">
+        <input id="new-task" placeholder="新任务..." onkeydown="if(event.key==='Enter')addTask()">
+        <select id="task-subject"></select>
+        <button onclick="addTask()">添加</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 番茄钟 ── -->
+<div class="tab-content" id="tab-pomodoro">
+  <div class="card pomodoro-wrap">
+    <div style="margin-bottom:12px;">
+      <label>复习科目：</label>
+      <select id="pomo-subject" style="padding:6px 12px;border-radius:6px;border:1px solid #ddd;font-size:14px;"></select>
+    </div>
+    <div class="timer-circle">
+      <svg width="240" height="240" viewBox="0 0 240 240">
+        <circle cx="120" cy="120" r="108" fill="none" stroke="#f1f5f9" stroke-width="8"/>
+        <circle id="progress-ring" cx="120" cy="120" r="108" fill="none" stroke="#0f172a" stroke-width="8"
+          stroke-dasharray="678.6" stroke-dashoffset="0" stroke-linecap="round"/>
+      </svg>
+      <div class="time" id="timer-display">40:00</div>
+      <div class="status" id="timer-status">准备开始</div>
+    </div>
+    <div class="pomo-controls">
+      <button class="btn-start" id="btn-start" onclick="pomoStart()">开始</button>
+      <button class="btn-pause" id="btn-pause" onclick="pomoPause()" disabled>暂停</button>
+      <button class="btn-reset" id="btn-reset" onclick="pomoReset()">重置</button>
+    </div>
+    <div class="presets">
+          <button data-mins="25" onclick="pomoPreset(25,this)">25分钟</button>
+          <button data-mins="30" onclick="pomoPreset(30,this)">30分钟</button>
+          <button data-mins="35" onclick="pomoPreset(35,this)">35分钟</button>
+          <button class="active" data-mins="40" onclick="pomoPreset(40,this)">40分钟</button>
+          <button data-mins="5" onclick="pomoPreset(5,this)">5分钟短休</button>
+          <button data-mins="15" onclick="pomoPreset(15,this)">15分钟长休</button>
+        </div>
+    <div class="today-count" id="today-count">今日番茄: 0</div>
+  </div>
+</div>
+
+<!-- ── 日程表 ── -->
+<div class="tab-content" id="tab-schedule">
+  <div class="card">
+    <div class="schedule-nav">
+      <button onclick="schedPrevWeek()">上一周</button>
+      <span id="sched-week-label" style="font-weight:bold;font-size:15px;"></span>
+      <button onclick="schedNextWeek()">下一周</button>
+    </div>
+    <table class="schedule-table" id="schedule-table"></table>
+  </div>
+</div>
+
+<!-- ── 统计 ── -->
+<div class="tab-content" id="tab-stats">
+  <div class="stats-grid">
+    <div class="card" style="text-align:center;">
+      <div class="stat-label">总复习时长</div>
+      <div class="stat-num" id="stat-total">0 小时</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div class="stat-label">任务完成率</div>
+      <div class="stat-num" id="stat-rate">0/0</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div class="stat-label">连续打卡</div>
+      <div class="stat-num" id="stat-streak">0 天</div>
+    </div>
+  </div>
+  <div class="card"><h3>各科目复习时长</h3><div class="bar-chart" id="subject-chart"></div></div>
+  <div class="card" style="grid-column:1/-1;"><h3>本周每日趋势</h3><div class="bar-chart" id="week-chart"></div></div>
+  <div class="card"><h3>今日学习记录</h3><div class="timeline" id="today-timeline"></div></div>
+  <div class="card" style="text-align:center;">
+    <h3>数据备份</h3>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button onclick="exportData()" style="padding:8px 20px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer;font-size:13px;">导出 JSON</button>
+      <button onclick="document.getElementById('import-file').click()" style="padding:8px 20px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer;font-size:13px;">导入 JSON</button>
+    </div>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</div>
+
+<!-- ── 撤销提示 ── -->
+<div class="undo-toast" id="undo-toast" onclick="undoDelete()"></div>
+
+<!-- ── 路飞桌宠 ── -->
+<div id="luffy"><img src="static/luffy.png" alt="路飞" id="luffy-img"><div id="luffy-effects"></div></div>
+<div class="luffy-bubble" id="luffy-bubble"></div>
+
+<!-- ── 弹窗：考试日期 ── -->
+<div class="modal" id="exam-modal">
+  <div class="modal-inner">
+    <h3>设置考试日期</h3>
+    <input type="date" id="exam-date-input">
+    <div class="btns">
+      <button class="btn-cancel" onclick="closeModal('exam-modal')">取消</button>
+      <button class="btn-ok" onclick="setExamDate()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 弹窗：添加日程 ── -->
+<div class="modal" id="sched-modal">
+  <div class="modal-inner">
+    <h3>添加日程</h3>
+    <select id="sched-subject"></select>
+    <input id="sched-note" placeholder="备注（可选）">
+    <div class="btns">
+      <button class="btn-cancel" onclick="closeModal('sched-modal')">取消</button>
+      <button class="btn-ok" onclick="addSchedule()">确定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// 全局状态
+// ═══════════════════════════════════════════
+let data = { subjects:[], tasks:[], sessions:[], schedule:[], exam_date:"" };
+let selectedSubject = null;
+let filterMode = "all";
+let pomoTotal = 40*60, pomoRemain = 40*60, pomoRunning = false, pomoTimer = null;
+let schedWeekStart = monday();
+let luffyState = "idle", luffyTick = 0, luffyTimer = null;
+let schedDay=null, schedPeriod=null;
+
+function monday() { let d=new Date(); d.setDate(d.getDate()-(d.getDay()+6)%7); d.setHours(0,0,0,0); return d; }
+function todayStr() { return new Date().toISOString().split("T")[0]; }
+function fmtDate(d) { return d.toISOString().split("T")[0]; }
+
+// ═══════════════════════════════════════════
+// 本地存储
+// ═══════════════════════════════════════════
+const SUBJECT_COLORS = ["#e74c3c","#3498db","#27ae60","#f39c12","#9b59b6","#1abc9c","#e67e22","#2ecc71"];
+const DEFAULT_DATA = { subjects:[], tasks:[], sessions:[], schedule:[], exam_date:"" };
+function nextId(arr) { return arr.length ? Math.max(...arr.map(x=>x.id))+1 : 1; }
+function toggleDark() {
+  document.body.classList.toggle("dark");
+  localStorage.setItem("dark_mode", document.body.classList.contains("dark") ? "1" : "");
+}
+function exportData() {
+  var blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'review_backup_' + todayStr() + '.json'; a.click();
+}
+function importData(e) {
+  var file = e.target.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      var imported = JSON.parse(ev.target.result);
+      if (imported.subjects && imported.tasks && imported.sessions) {
+        if (confirm('导入将覆盖当前数据，确定吗？')) { data = imported; saveData(); refreshAll(); }
+      } else { alert('文件格式不正确'); }
+    } catch(ex) { alert('JSON 解析失败'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+function playChime() {
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+    notes.forEach(function(freq, i) {
+      var o = ctx.createOscillator(); var g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.3, ctx.currentTime + i*0.15);
+      g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i*0.15 + 0.4);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + i*0.15); o.stop(ctx.currentTime + i*0.15 + 0.5);
+    });
+  } catch(e) {}
+}
+// Init dark mode
+if (localStorage.getItem("dark_mode")) document.body.classList.add("dark");
+
+function loadData() {
+  try { data = JSON.parse(localStorage.getItem("review_data")) || DEFAULT_DATA; }
+  catch(e) { data = DEFAULT_DATA; }
+  // Ensure all keys exist
+  for (let k of Object.keys(DEFAULT_DATA)) { if (!(k in data)) data[k] = DEFAULT_DATA[k]; }
+  refreshAll();
+}
+function saveData() { localStorage.setItem("review_data", JSON.stringify(data)); }
+function refreshAll() {
+  renderSubjects(); renderTasks(); renderPomoSubject(); renderSchedule();
+  renderStats(); renderCountdown(); renderTodayCount();
+}
+
+// ═══════════════════════════════════════════
+// 顶栏
+// ═══════════════════════════════════════════
+function renderCountdown() {
+  let el = document.getElementById("countdown");
+  if (data.exam_date) {
+    let delta = Math.ceil((new Date(data.exam_date)-new Date())/86400000);
+    el.textContent = delta>0? `距离考试还有 ${delta} 天` : delta===0? "今天考试！加油！" : "考试已结束";
+  } else { el.textContent = "点击设置考试日期"; }
+}
+document.getElementById("today").textContent = new Date().toLocaleDateString("zh-CN",{year:"numeric",month:"long",day:"numeric"});
+
+function showExamModal() {
+  document.getElementById("exam-date-input").value = data.exam_date || todayStr();
+  document.getElementById("exam-modal").classList.add("show");
+}
+function setExamDate() {
+  let v = document.getElementById("exam-date-input").value;
+  data.exam_date = v;
+  closeModal("exam-modal"); saveData(); refreshAll();
+}
+function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+// ═══════════════════════════════════════════
+// 标签切换
+// ═══════════════════════════════════════════
+document.querySelectorAll(".tab-btn").forEach(b=>{
+  b.addEventListener("click",function(){
+    document.querySelectorAll(".tab-btn").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(x=>x.classList.remove("active"));
+    this.classList.add("active");
+    document.getElementById("tab-"+this.dataset.tab).classList.add("active");
+    if (this.dataset.tab==="stats") renderStats();
+    if (this.dataset.tab==="schedule") renderSchedule();
+  });
+});
+
+// ═══════════════════════════════════════════
+// 任务清单
+// ═══════════════════════════════════════════
+function renderSubjects() {
+  let ul = document.getElementById("subject-list");
+  ul.innerHTML = data.subjects.map(s=>`
+    <li class="${selectedSubject===s.id?'selected':''}" onclick="selectSubject(${s.id})">
+      <span class="dot" style="background:${s.color}"></span>${s.name}
+      <span class="del" onclick="event.stopPropagation();delSubject(${s.id})">×</span>
+    </li>`).join("");
+  document.getElementById("task-subject").innerHTML = data.subjects.map(s=>`<option value="${s.id}">${s.name}</option>`).join("");
+}
+function selectSubject(id) { selectedSubject = selectedSubject===id ? null : id; renderSubjects(); renderTasks(); }
+function addSubject() {
+  let input = document.getElementById("new-subject");
+  let name = input.value.trim(); if (!name) return;
+  if (data.subjects.some(s=>s.name===name)) { alert("科目已存在"); return; }
+  let idx = data.subjects.length % SUBJECT_COLORS.length;
+  data.subjects.push({id:nextId(data.subjects), name, color:SUBJECT_COLORS[idx]});
+  input.value = ""; saveData(); refreshAll();
+}
+function delSubject(id) {
+  if (!confirm("删除科目及其所有任务？")) return;
+  data.subjects = data.subjects.filter(s=>s.id!==id);
+  data.tasks = data.tasks.filter(t=>t.subject_id!==id);
+  data.sessions = data.sessions.filter(s=>s.subject_id!==id);
+  data.schedule = data.schedule.filter(s=>s.subject_id!==id);
+  saveData(); refreshAll();
+}
+function setFilter(mode,btn) {
+  filterMode = mode;
+  document.querySelectorAll(".filters button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  renderTasks();
+}
+function renderTasks() {
+  let tasks = data.tasks;
+  if (selectedSubject) tasks = tasks.filter(t=>t.subject_id===selectedSubject);
+  if (filterMode==="done") tasks = tasks.filter(t=>t.done);
+  else if (filterMode==="undone") tasks = tasks.filter(t=>!t.done);
+  document.getElementById("task-list").innerHTML = tasks.map(t=>{
+    let subj = data.subjects.find(s=>s.id===t.subject_id)||{name:"?",color:"#999"};
+    return `<div class="task-row" draggable="true" data-id="${t.id}" ondragstart="taskDragStart(event)" ondragover="taskDragOver(event)" ondragleave="taskDragLeave(event)" ondrop="taskDrop(event)">
+      <span class="drag-handle">⋮⋮</span>
+      <input type="checkbox" ${t.done?"checked":""} onchange="toggleTask(${t.id},this.checked)">
+      <span class="tag" style="background:${subj.color}">${subj.name}</span>
+      <span class="title ${t.done?'done':''}">${t.title}</span>
+      ${t.deadline?(()=>{
+    var daysLeft = Math.ceil((new Date(t.deadline)-new Date())/86400000);
+    var cls = daysLeft < 0 ? "deadline urgent" : daysLeft <= 2 ? "deadline urgent" : daysLeft <= 5 ? "deadline soon" : "deadline";
+    var label = daysLeft < 0 ? "已过期" : daysLeft === 0 ? "今天截止" : daysLeft+"天";
+    return '<span class="'+cls+'">⏰ '+label+'</span>';
+  })():""}
+      <button class="del-btn" onclick="delTask(${t.id})">×</button>
+    </div>`;
+  }).join("");
+}
+function addTask() {
+  let title = document.getElementById("new-task").value.trim();
+  let sid = parseInt(document.getElementById("task-subject").value) || (data.subjects[0]||{}).id;
+  if (!title || !sid) return;
+  data.tasks.push({id:nextId(data.tasks), subject_id:sid, title, done:false, deadline:"", created:todayStr()});
+  document.getElementById("new-task").value = ""; saveData(); refreshAll();
+}
+const MSGS_TASK_DONE = ["任务完成！干得漂亮！","又搞定一个！厉害！","这就是伙伴的力量！","离梦想又近了一步！","路飞为你骄傲！","真棒！继续保持！"];
+
+function toggleTask(id,done) {
+  let t = data.tasks.find(t=>t.id===id); if (t) t.done = done;
+  saveData(); refreshAll();
+  if (done && luffyAI.state === "idle") {
+    luffySetState("celebrating");
+    luffyBubble(MSGS_TASK_DONE[Math.floor(Math.random()*MSGS_TASK_DONE.length)], 3000);
+    setTimeout(function(){ if (luffyAI.state === "celebrating") luffySetState("idle"); }, 3500);
+  }
+}
+var undoData = null, undoTimeout = null;
+function delTask(id) {
+  var task = data.tasks.find(t=>t.id===id);
+  if (!task) return;
+  undoData = {task:task, idx:data.tasks.indexOf(task)};
+  data.tasks = data.tasks.filter(t=>t.id!==id);
+  saveData(); refreshAll();
+  // Show undo toast
+  var toast = document.getElementById("undo-toast");
+  toast.textContent = "已删除「"+task.title+"」— 点击撤销";
+  toast.classList.add("show");
+  clearTimeout(undoTimeout);
+  undoTimeout = setTimeout(function(){ toast.classList.remove("show"); undoData = null; }, 3000);
+}
+function undoDelete() {
+  if (!undoData) return;
+  data.tasks.splice(undoData.idx, 0, undoData.task);
+  undoData = null;
+  saveData(); refreshAll();
+  var toast = document.getElementById("undo-toast");
+  toast.classList.remove("show");
+  clearTimeout(undoTimeout);
+}
+// Task drag reorder
+var dragTaskId = null;
+function taskDragStart(e) {
+  dragTaskId = parseInt(e.currentTarget.dataset.id);
+  e.dataTransfer.effectAllowed = "move";
+  e.currentTarget.style.opacity = "0.4";
+}
+function taskDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  e.currentTarget.classList.add("drag-over");
+}
+function taskDragLeave(e) { e.currentTarget.classList.remove("drag-over"); }
+function taskDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove("drag-over");
+  var targetId = parseInt(e.currentTarget.dataset.id);
+  if (dragTaskId === targetId) return;
+  var tasks = data.tasks;
+  var fromIdx = tasks.findIndex(t=>t.id===dragTaskId);
+  var toIdx = tasks.findIndex(t=>t.id===targetId);
+  if (fromIdx < 0 || toIdx < 0) return;
+  var item = tasks.splice(fromIdx, 1)[0];
+  tasks.splice(toIdx, 0, item);
+  saveData(); renderTasks();
+}
+document.addEventListener("dragend", function(e){
+  document.querySelectorAll(".task-row").forEach(r=>{ r.style.opacity = "1"; r.classList.remove("drag-over"); });
+});
+
+// ═══════════════════════════════════════════
+// 番茄钟
+// ═══════════════════════════════════════════
+function renderPomoSubject() {
+  document.getElementById("pomo-subject").innerHTML = data.subjects.map(s=>`<option value="${s.id}">${s.name}</option>`).join("");
+}
+var lastAchievement = 0;
+function renderTodayCount() {
+  let today = todayStr();
+  let count = data.sessions.filter(s=>s.date===today&&s.completed).length;
+  document.getElementById("today-count").textContent = `今日番茄: ${count}`;
+  // Achievement milestones
+  var milestones = {1:"第一个番茄！好的开始！",4:"四个番茄！今天你是最强的！",8:"八个番茄！燃烧吧小宇宙！",12:"十二个番茄！你已经超越路飞了！"};
+  if (milestones[count] && count > lastAchievement) {
+    lastAchievement = count;
+    setTimeout(function(){
+      luffyBubble("🏆 "+milestones[count], 4000);
+      if (luffyAI.state === "idle") luffySetState("celebrating");
+      setTimeout(function(){ if (luffyAI.state === "celebrating") luffySetState("idle"); }, 3000);
+    }, 500);
+  }
+}
+function pomoPreset(mins,btn) {
+  if (pomoRunning) pomoPause();
+  pomoTotal = mins*60; pomoRemain = mins*60;
+  updatePomoDisplay();
+  document.querySelectorAll(".presets button").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  luffySetState("idle");
+  luffyEl.classList.remove("pomo-urgent", "pomo-paused");
+  effectsEl.innerHTML = ""; effectsEl.style.display = "none";
+}
+function updatePomoDisplay() {
+  let m = Math.floor(pomoRemain/60), s = pomoRemain%60;
+  document.getElementById("timer-display").textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+  let circ = 678.6, offset = circ * (1 - (pomoTotal-pomoRemain)/pomoTotal);
+  document.getElementById("progress-ring").setAttribute("stroke-dashoffset", offset);
+}
+function pomoStart() {
+  if (pomoRunning) return;
+  if (pomoRemain <= 0) pomoRemain = pomoTotal;
+  pomoRunning = true;
+  document.getElementById("btn-start").disabled = true;
+  document.getElementById("btn-pause").disabled = false;
+  document.getElementById("timer-status").textContent = "专注中...";
+  luffySetState("studying");
+  luffyEl.classList.remove("pomo-urgent", "pomo-paused");
+  effectsEl.innerHTML = ""; effectsEl.style.display = "none";
+  pomoTick();
+}
+function pomoTick() {
+  if (!pomoRunning) return;
+  if (pomoRemain > 0) {
+    pomoRemain--; updatePomoDisplay();
+    // Urgency: last 2 minutes
+    if (pomoRemain <= 120 && pomoRemain > 0) luffyEl.classList.add("pomo-urgent");
+    // Sweat drops during focus
+    if (pomoRemain % 10 === 0 && document.querySelectorAll(".sweat-drop").length < 3) {
+      var drop = document.createElement("div"); drop.className = "sweat-drop";
+      drop.style.left = (70 + Math.random()*30) + "%"; drop.style.top = (20 + Math.random()*15) + "%";
+      drop.style.animationDelay = Math.random()*0.5 + "s";
+      effectsEl.style.display = "block"; effectsEl.appendChild(drop);
+      setTimeout(function(){ if(drop.parentNode) drop.remove(); }, 1500);
+    }
+    // Study messages
+    if (pomoRemain % 120 === 0 && Math.random() < 0.3) {
+      luffyBubble(MSGS_STUDYING[Math.floor(Math.random()*MSGS_STUDYING.length)], 2500);
+    }
+    // Update tab title
+    var m2 = Math.floor(pomoRemain/60), s2 = pomoRemain%60;
+    document.title = "🍅 "+String(m2).padStart(2,"0")+":"+String(s2).padStart(2,"0")+" - 复习中";
+    pomoTimer = setTimeout(pomoTick, 1000);
+  }
+  else pomoComplete();
+}
+function pomoPause() {
+  pomoRunning = false; clearTimeout(pomoTimer);
+  document.getElementById("btn-start").disabled = false;
+  document.getElementById("btn-pause").disabled = true;
+  document.getElementById("timer-status").textContent = "已暂停";
+  document.title = "⏸ 已暂停 - 复习助手";
+  luffySetState("paused");
+  luffyEl.classList.add("pomo-paused");
+  luffyEl.classList.remove("pomo-urgent");
+  effectsEl.innerHTML = ""; effectsEl.style.display = "none";
+}
+function pomoReset() {
+  pomoRunning = false; clearTimeout(pomoTimer);
+  pomoRemain = pomoTotal; updatePomoDisplay();
+  document.getElementById("btn-start").disabled = false;
+  document.getElementById("btn-pause").disabled = true;
+  document.getElementById("timer-status").textContent = "准备开始";
+  document.title = "期末复习助手 - 路飞陪你学习";
+  document.getElementById("progress-ring").setAttribute("stroke-dashoffset", "0");
+  luffySetState("idle");
+  luffyEl.classList.remove("pomo-urgent", "pomo-paused");
+  effectsEl.innerHTML = ""; effectsEl.style.display = "none";
+}
+function pomoComplete() {
+  pomoRunning = false;
+  document.getElementById("btn-start").disabled = false;
+  document.getElementById("btn-pause").disabled = true;
+  document.getElementById("timer-status").textContent = "完成！";
+  let sid = parseInt(document.getElementById("pomo-subject").value) || (data.subjects[0]||{}).id;
+  if (sid) data.sessions.push({id:nextId(data.sessions), subject_id:sid, date:todayStr(), duration_min:Math.floor(pomoTotal/60), completed:true});
+  pomoRemain = pomoTotal; updatePomoDisplay();
+  document.getElementById("progress-ring").setAttribute("stroke-dashoffset", "0");
+  luffySetState("done");
+  luffyEl.classList.remove("pomo-urgent", "pomo-paused");
+  effectsEl.innerHTML = ""; effectsEl.style.display = "none";
+  playChime();
+  document.title = "期末复习助手 - 路飞陪你学习";
+  // Browser notification
+  if (Notification.permission === "granted") {
+    new Notification("番茄钟完成！", {body:"干得好！休息一下吧 ☕", icon:"static/luffy.png"});
+  } else if (Notification.permission !== "denied") {
+    Notification.requestPermission();
+  }
+  saveData(); refreshAll();
+  setTimeout(()=>{ if (luffyAI.state==="celebrating") luffySetState("idle"); },5000);
+}
+
+// ═══════════════════════════════════════════
+// 日程表
+// ═══════════════════════════════════════════
+function renderSchedule() {
+  let label = document.getElementById("sched-week-label");
+  let end = new Date(schedWeekStart); end.setDate(end.getDate()+6);
+  label.textContent = `${fmtDate(schedWeekStart)} - ${fmtDate(end)}`;
+
+  let table = document.getElementById("schedule-table");
+  let weekdays = ["周一","周二","周三","周四","周五","周六","周日"];
+  let periods = [["上午","morning"],["下午","afternoon"],["晚上","evening"]];
+  let today = todayStr();
+  let html = "<tr><th></th>";
+  for (let i=0;i<7;i++) {
+    let d = new Date(schedWeekStart); d.setDate(d.getDate()+i);
+    let ds = fmtDate(d);
+    html += `<th class="${ds===today?'today':''}">${weekdays[i]}<br>${ds.slice(5)}</th>`;
+  }
+  html += "</tr>";
+  for (let [pname,pkey] of periods) {
+    html += `<tr><td style="background:#f8f9fa;font-weight:bold;">${pname}</td>`;
+    for (let i=0;i<7;i++) {
+      let d = new Date(schedWeekStart); d.setDate(d.getDate()+i);
+      let ds = fmtDate(d);
+      let entries = data.schedule.filter(e=>e.date===ds&&e.period===pkey);
+      html += `<td onclick="openSchedModal('${ds}','${pkey}')">`;
+      entries.forEach(e=>{
+        let subj = data.subjects.find(s=>s.id===e.subject_id)||{name:"?",color:"#999"};
+        html += `<span class="entry" style="background:${subj.color}" onclick="event.stopPropagation();delSchedule(${e.id})" title="点击删除">${subj.name} ${e.title||""}</span>`;
+      });
+      html += "</td>";
+    }
+    html += "</tr>";
+  }
+  table.innerHTML = html;
+  document.getElementById("sched-subject").innerHTML = data.subjects.map(s=>`<option value="${s.id}">${s.name}</option>`).join("");
+}
+function schedPrevWeek() { schedWeekStart.setDate(schedWeekStart.getDate()-7); renderSchedule(); }
+function schedNextWeek() { schedWeekStart.setDate(schedWeekStart.getDate()+7); renderSchedule(); }
+function openSchedModal(date,period) {
+  schedDay = date; schedPeriod = period;
+  document.getElementById("sched-modal").classList.add("show");
+}
+function addSchedule() {
+  let sid = parseInt(document.getElementById("sched-subject").value) || (data.subjects[0]||{}).id;
+  let title = document.getElementById("sched-note").value.trim();
+  data.schedule.push({id:nextId(data.schedule), subject_id:sid, date:schedDay, period:schedPeriod, title});
+  closeModal("sched-modal"); saveData(); refreshAll();
+}
+function delSchedule(id) {
+  if (!confirm("删除这条日程？")) return;
+  data.schedule = data.schedule.filter(s=>s.id!==id);
+  saveData(); refreshAll();
+}
+
+// ═══════════════════════════════════════════
+// 统计
+// ═══════════════════════════════════════════
+function renderStats() {
+  let totalMin = data.sessions.filter(s=>s.completed).reduce((a,s)=>a+s.duration_min,0);
+  document.getElementById("stat-total").textContent = (totalMin/60).toFixed(1)+" 小时";
+  let done = data.tasks.filter(t=>t.done).length, all = data.tasks.length;
+  document.getElementById("stat-rate").textContent = all? `${done}/${all} (${Math.round(done/all*100)}%)` : "0/0";
+
+  let subjMins = {};
+  data.subjects.forEach(s=>{ subjMins[s.id] = 0; });
+  data.sessions.filter(s=>s.completed).forEach(s=>{ if (subjMins[s.subject_id]!=null) subjMins[s.subject_id] += s.duration_min; });
+  let maxSubj = Math.max(1,...Object.values(subjMins));
+  document.getElementById("subject-chart").innerHTML = data.subjects.map(s=>{
+    let m = subjMins[s.id]||0, h = Math.max(4, (m/maxSubj)*140);
+    return `<div class="bar-item"><div class="val">${m}分</div><div class="bar" style="height:${h}px;background:${s.color}"></div><div class="label">${s.name}</div></div>`;
+  }).join("");
+
+  let today = new Date(); let mon = new Date(today); mon.setDate(today.getDate()-(today.getDay()+6)%7);
+  let dailyMins = {}; for (let i=0;i<7;i++) { let d=new Date(mon); d.setDate(d.getDate()+i); dailyMins[fmtDate(d)]=0; }
+  data.sessions.filter(s=>s.completed).forEach(s=>{ if (dailyMins[s.date]!=null) dailyMins[s.date]+=s.duration_min; });
+  let maxDay = Math.max(1,...Object.values(dailyMins));
+  let wdays = ["一","二","三","四","五","六","日"];
+  document.getElementById("week-chart").innerHTML = Object.entries(dailyMins).map(([d,m],i)=>{
+    let h = Math.max(4, (m/maxDay)*140);
+    let isToday = d===todayStr();
+    return `<div class="bar-item"><div class="val">${m||""}</div><div class="bar" style="height:${h}px;background:${isToday?'#3498db':'#85c1e9'}"></div><div class="label">周${wdays[i]}</div></div>`;
+  }).join("");
+  renderTimeline();
+}
+function renderTimeline() {
+  var today = todayStr();
+  var sessions = data.sessions.filter(function(s){ return s.date===today && s.completed; });
+  var el = document.getElementById("today-timeline");
+  if (sessions.length === 0) {
+    el.innerHTML = '<div class="tl-empty">今天还没有学习记录</div>';
+    return;
+  }
+  sessions.sort(function(a,b){ return a.id - b.id; });
+  el.innerHTML = sessions.map(function(s){
+    var subj = data.subjects.find(function(x){ return x.id===s.subject_id; }) || {name:"未知",color:"#999"};
+    var h = Math.floor(s.duration_min/60), m = s.duration_min%60;
+    var dur = h>0 ? h+"小时"+m+"分钟" : m+"分钟";
+    return '<div class="tl-item"><div class="tl-time">完成 '+dur+' 的专注</div><div class="tl-body"><span class="tl-dot" style="background:'+subj.color+'"></span>'+subj.name+'</div></div>';
+  }).join("");
+}
+
+// ═══════════════════════════════════════════
+// ═══════════════════════════════════════════
+// ═══════════════════════════════════════════
+// 路飞桌宠 — 精灵帧逐帧动画 + 行为状态机 (60fps)
+// ═══════════════════════════════════════════
+const MSGS_IDLE = [
+  "快去复习！别偷懒！",
+  "我可是要成为海贼王的男人！",
+  "ONE PIECE 在等着你！",
+  "不学习怎么能变强？！",
+  "每天进步一点点，终会到达伟大的航路！",
+  "累了就休息一下，但别忘了为什么出发！",
+  "你的努力，伙伴们都看在眼里！",
+  "就算是路飞也要修炼，你也一样！",
+  "放弃很容易，但坚持一定很酷！",
+  "把今天的任务做完，奖励你一块肉！",
+  "考试只是一座岛，你的征途是星辰大海！",
+  "橡胶橡胶的——复习拳！冲啊！",
+  "现在偷的懒，以后都要加倍还的！",
+  "你可是要考满分的人啊！",
+  "别人都在努力，你怎么能落后？",
+  "学不动的时候就想想ONE PIECE！",
+  "每一分钟专注，都让你离梦想更近！",
+  "强者不是不累，而是累了还在坚持！",
+  "先完成一个小目标，你就赢了今天的自己！",
+  "记住：你比你想象的更强大！",
+];
+const MSGS_STUDYING = ["不错！继续保持！","就是这样！加油！","路飞相信你！","橡胶橡胶的...专注！"];
+const MSGS_PAUSED = ["休息够了吧？继续！","喂！别停下来！","快回来！","你在偷懒对吧？！"];
+const MSGS_SLEEP = ["Zzz... 呼... 肉...","Zzz... 海贼王...","呼噜... 呼噜..."];
+const MSGS_EAT = ["肉！太好吃了！","大口吃肉才有力气！","唔唔... 这肉真香！"];
+const MSGS_CLICK = ["干嘛？快去学习！","别戳我，去戳题目！","我可是很忙的！","橡胶橡胶的...拳！"];
+const MSGS_WAKE = ["工作完成了吗？","啊！你回来了！","我一直在等你呢！","休息好了就继续吧！"];
+const MSGS_DONE = ["恭喜你找到One Piece！","太棒了！你做到了！","这就是ONE PIECE！"];
+
+// ── 精灵帧定义 ──
+const SPRITE_FRAMES = {
+  idle:   { files: ["static/luffy.png"], speed: 0 },
+  sleeping: { files: ["static/sleep_1.png","static/sleep_2.png","static/sleep_3.png","static/sleep_4.png","static/sleep_5.png","static/sleep_6.png","static/sleep_7.png","static/sleep_8.png","static/sleep_9.png","static/sleep_10.png","static/sleep_11.png","static/sleep_12.png","static/sleep_13.png","static/sleep_14.png","static/sleep_15.png","static/sleep_16.png","static/sleep_17.png","static/sleep_18.png","static/sleep_19.png","static/sleep_20.png","static/sleep_21.png","static/sleep_22.png","static/sleep_23.png","static/sleep_24.png","static/sleep_25.png","static/sleep_26.png","static/sleep_27.png","static/sleep_28.png","static/sleep_29.png","static/sleep_30.png","static/sleep_31.png","static/sleep_32.png","static/sleep_33.png","static/sleep_34.png","static/sleep_35.png","static/sleep_36.png","static/sleep_37.png","static/sleep_38.png","static/sleep_39.png","static/sleep_40.png","static/sleep_41.png","static/sleep_42.png","static/sleep_43.png","static/sleep_44.png","static/sleep_45.png","static/sleep_46.png","static/sleep_47.png","static/sleep_48.png","static/sleep_49.png","static/sleep_50.png","static/sleep_51.png","static/sleep_52.png","static/sleep_53.png","static/sleep_54.png","static/sleep_55.png","static/sleep_56.png","static/sleep_57.png","static/sleep_58.png","static/sleep_59.png","static/sleep_60.png"], speed: 50 },
+  celebrating: { files: ["static/celebrate_1.png","static/celebrate_2.png"], speed: 200 },
+  eating:  { files: ["static/eat_1.png","static/eat_2.png","static/eat_3.png","static/eat_4.png","static/eat_5.png","static/eat_6.png","static/eat_7.png","static/eat_8.png","static/eat_9.png","static/eat_10.png","static/eat_11.png","static/eat_12.png","static/eat_13.png","static/eat_14.png","static/eat_15.png","static/eat_16.png","static/eat_17.png","static/eat_18.png","static/eat_19.png","static/eat_20.png","static/eat_21.png","static/eat_22.png","static/eat_23.png","static/eat_24.png","static/eat_25.png","static/eat_26.png","static/eat_27.png","static/eat_28.png","static/eat_29.png","static/eat_30.png","static/eat_31.png","static/eat_32.png","static/eat_33.png","static/eat_34.png","static/eat_35.png","static/eat_36.png","static/eat_37.png","static/eat_38.png","static/eat_39.png","static/eat_40.png","static/eat_41.png","static/eat_42.png","static/eat_43.png","static/eat_44.png","static/eat_45.png","static/eat_46.png","static/eat_47.png","static/eat_48.png","static/eat_49.png","static/eat_50.png","static/eat_51.png","static/eat_52.png","static/eat_53.png","static/eat_54.png","static/eat_55.png","static/eat_56.png","static/eat_57.png","static/eat_58.png","static/eat_59.png","static/eat_60.png"], speed: 40 },
+  walking: { files: ["static/walk_1.png","static/walk_2.png","static/walk_3.png","static/walk_4.png","static/walk_5.png"], speed: 100 },
+  laughing:{ files: ["static/laugh_1.png","static/laugh_2.png","static/laugh_3.png","static/laugh_4.png","static/laugh_5.png","static/laugh_6.png","static/laugh_7.png","static/laugh_8.png","static/laugh_9.png","static/laugh_10.png","static/laugh_11.png","static/laugh_12.png","static/laugh_13.png","static/laugh_14.png","static/laugh_15.png","static/laugh_16.png","static/laugh_17.png","static/laugh_18.png","static/laugh_19.png","static/laugh_20.png","static/laugh_21.png","static/laugh_22.png","static/laugh_23.png","static/laugh_24.png","static/laugh_25.png","static/laugh_26.png","static/laugh_27.png","static/laugh_28.png","static/laugh_29.png","static/laugh_30.png","static/laugh_31.png","static/laugh_32.png","static/laugh_33.png","static/laugh_34.png","static/laugh_35.png","static/laugh_36.png","static/laugh_37.png","static/laugh_38.png","static/laugh_39.png","static/laugh_40.png","static/laugh_41.png","static/laugh_42.png","static/laugh_43.png","static/laugh_44.png","static/laugh_45.png","static/laugh_46.png","static/laugh_47.png","static/laugh_48.png","static/laugh_49.png","static/laugh_50.png","static/laugh_51.png","static/laugh_52.png","static/laugh_53.png","static/laugh_54.png","static/laugh_55.png","static/laugh_56.png","static/laugh_57.png","static/laugh_58.png","static/laugh_59.png","static/laugh_60.png"], speed: 40 },
+};
+// 不需要 CSS 动画的状态（纯精灵帧驱动）
+const SPRITE_ONLY = { eating:1, walking:1, laughing:1 };
+
+const luffyImg = document.getElementById("luffy-img");
+const effectsEl = document.getElementById("luffy-effects");
+let luffyEl = document.getElementById("luffy");
+let bubbleEl = document.getElementById("luffy-bubble");
+let bubbleTimeout = null;
+let snotPhase = 0;
+
+// ── 帧动画状态 ──
+let frameIdx = 0, frameAccum = 0, lastFrameTime = 0;
+
+// ── 行为状态机 ──
+let luffyAI = {
+  state: "idle",
+  idleSince: 0,
+  lastMouseMove: Date.now(),
+  walkTimeout: null,
+  isWalking: false,
+};
+
+function luffySetState(s) {
+  luffyAI.state = s;
+  luffyAI.idleSince = (s === "idle") ? Date.now() : 0;
+  luffyEl.className = "state-" + s;
+  effectsEl.innerHTML = "";
+  effectsEl.style.display = "none";
+  luffyImg.style.transform = "";
+  frameIdx = 0;
+  frameAccum = 0;
+  // Set initial sprite frame
+  var frames = SPRITE_FRAMES[s] || SPRITE_FRAMES.idle;
+  luffyImg.src = frames.files[0];
+  // Bubbles
+  if (s === "sleeping") {
+    if (Math.random() < 0.5) luffyBubble(MSGS_SLEEP[Math.floor(Math.random()*MSGS_SLEEP.length)], 3000);
+  } else if (s === "eating") {
+    if (Math.random() < 0.4) luffyBubble(MSGS_EAT[Math.floor(Math.random()*MSGS_EAT.length)], 2500);
+  } else if (s === "studying") {
+    luffyBubble(MSGS_STUDYING[Math.floor(Math.random()*MSGS_STUDYING.length)], 4000);
+  } else if (s === "paused") {
+    luffyBubble(MSGS_PAUSED[Math.floor(Math.random()*MSGS_PAUSED.length)], 3000);
+  } else if (s === "done" || s === "celebrating") {
+    luffyEl.className = "state-celebrating";
+    luffyAI.state = "celebrating";
+    luffyBubble(MSGS_DONE[Math.floor(Math.random()*MSGS_DONE.length)], 5000);
+    setTimeout(function(){ if (luffyAI.state === "celebrating") luffySetState("idle"); }, 5000);
+  } else if (s === "laughing") {
+    luffyBubble("我是要成为海贼王的男人！", 3500);
+    setTimeout(function(){ if (luffyAI.state === "laughing") luffySetState("idle"); }, 3500);
+
+}
+}
+
+function luffyBubble(text, dur) {
+  dur = dur || 3000;
+  clearTimeout(bubbleTimeout);
+  bubbleEl.textContent = text;
+  bubbleEl.classList.add("show");
+  var r = luffyEl.getBoundingClientRect();
+  bubbleEl.style.bottom = (window.innerHeight - r.top + 20) + "px";
+  bubbleEl.style.right = (window.innerWidth - r.left - 60) + "px";
+  bubbleTimeout = setTimeout(function(){ bubbleEl.classList.remove("show"); }, dur);
+}
+
+// ── 散步系统 ──
+function luffyWalk() {
+  if (luffyAI.state === "sleeping" || luffyAI.state === "eating" ||
+      luffyAI.state === "laughing" || luffyAI.state === "celebrating" || dragging) return;
+  luffyAI.isWalking = true;
+  luffySetState("walking");
+  var maxX = window.innerWidth - 220, maxY = window.innerHeight - 250;
+  var destX, destY;
+  var r = Math.random();
+  if (r < 0.3) {
+    // Walk toward mouse
+    destX = Math.max(10, Math.min(maxX, luffyAI.lastMouseX - 100));
+    destY = Math.max(10, Math.min(maxY, luffyAI.lastMouseY - 100));
+  } else if (r < 0.55) {
+    // Walk along edge
+    var edge = Math.floor(Math.random() * 4);
+    if (edge === 0) { destX = 10; destY = Math.random() * maxY; }
+    else if (edge === 1) { destX = maxX; destY = Math.random() * maxY; }
+    else if (edge === 2) { destX = Math.random() * maxX; destY = 10; }
+    else { destX = Math.random() * maxX; destY = maxY; }
+  } else {
+    destX = Math.max(10, Math.random() * maxX);
+    destY = Math.max(10, Math.random() * maxY);
+  }
+  var rect = luffyEl.getBoundingClientRect();
+  var dx = destX - rect.left, dy = destY - rect.top;
+  var dist = Math.sqrt(dx*dx + dy*dy);
+  var duration = Math.max(1.5, Math.min(4, dist / 150));
+  // 朝向翻转
+  var facingRight = dx >= 0;
+  luffyImg.style.transform = facingRight ? "scaleX(-1)" : "scaleX(1)";
+  luffyEl.style.transition = "left " + duration + "s ease-in-out, top " + duration + "s ease-in-out";
+  luffyEl.style.left = destX + "px";
+  luffyEl.style.top = destY + "px";
+  luffyEl.style.right = "auto";
+  luffyEl.style.bottom = "auto";
+  setTimeout(function(){
+    luffyEl.style.transition = "none";
+    luffyAI.isWalking = false;
+    luffyImg.style.transform = "scaleX(1)";
+    if (luffyAI.state === "walking") {
+      luffySetState("idle");
+    }
+  }, duration * 1000 + 200);
+}
+
+// ── 60fps 渲染循环 + 精灵帧切换 ──
+function luffyLoop(timestamp) {
+  if (!lastFrameTime) lastFrameTime = timestamp;
+  var dt = timestamp - lastFrameTime;
+  lastFrameTime = timestamp;
+
+  // 精灵帧切换
+  var frames = SPRITE_FRAMES[luffyAI.state];
+  if (frames && frames.speed > 0 && frames.files.length > 1) {
+    frameAccum += dt;
+    if (frameAccum >= frames.speed) {
+      frameAccum -= frames.speed;
+      frameIdx = (frameIdx + 1) % frames.files.length;
+      luffyImg.src = frames.files[frameIdx];
+    }
+  }
+
+  // 特效
+  effectsEl.innerHTML = "";
+  if (luffyAI.state === "sleeping") {
+    snotPhase++;
+    var s = 5 + Math.abs(Math.round(3 * Math.sin(snotPhase * 0.15)));
+    effectsEl.style.display = "block";
+    effectsEl.innerHTML = '<div style="position:absolute;top:38%;left:82%;width:'+(10+s)+'px;height:'+(10+s)+'px;background:white;border:1px solid #CCC;border-radius:50%;"></div>';
+  }
+
+  // ── 行为 AI ──
+  var now = Date.now();
+  var mouseIdle = now - luffyAI.lastMouseMove;
+  if (luffyAI.state === "idle" && mouseIdle > 60000) {
+    if (Math.random() < 0.55) luffySetState("sleeping");
+    else luffySetState("eating");
+  }
+  if ((luffyAI.state === "sleeping" || luffyAI.state === "eating") && mouseIdle < 2000) {
+    luffySetState("idle");
+    if (Math.random() < 0.5) luffyBubble(MSGS_WAKE[Math.floor(Math.random()*MSGS_WAKE.length)], 2500);
+  }
+  if (luffyAI.state === "idle" && Math.random() < 0.0001) {
+    luffyBubble(MSGS_IDLE[Math.floor(Math.random()*MSGS_IDLE.length)], 3000);
+  }
+  requestAnimationFrame(luffyLoop);
+}
+
+// ── 散步定时器 ──
+function scheduleWalk() {
+  if (luffyAI.walkTimeout) clearTimeout(luffyAI.walkTimeout);
+  var delay = 120000 + Math.random() * 120000;
+  luffyAI.walkTimeout = setTimeout(function(){
+    luffyWalk();
+    scheduleWalk();
+  }, delay);
+}
+
+// ── 事件处理 ──
+var dragX=0, dragY=0, dragging=false;
+luffyEl.addEventListener("mousedown", function(e){
+  dragX = e.clientX - luffyEl.offsetLeft;
+  dragY = e.clientY - luffyEl.offsetTop;
+  dragging = true;
+  luffyEl.style.transition = "none";
+});
+document.addEventListener("mousemove", function(e){
+  luffyAI.lastMouseMove = Date.now();
+  luffyAI.lastMouseX = e.clientX;
+  luffyAI.lastMouseY = e.clientY;
+  if (dragging) {
+    luffyEl.style.left = (e.clientX - dragX) + "px";
+    luffyEl.style.top = (e.clientY - dragY) + "px";
+    luffyEl.style.right = "auto";
+    luffyEl.style.bottom = "auto";
+  }
+});
+document.addEventListener("mouseup", function(){
+  if (dragging) {
+    dragging = false;
+    if (luffyAI.isWalking) {
+      luffyAI.isWalking = false;
+      luffySetState("idle");
+    }
+  }
+});
+luffyEl.addEventListener("click", function(e){
+  if (!dragging) luffyBubble(MSGS_CLICK[Math.floor(Math.random()*MSGS_CLICK.length)], 2000);
+});
+luffyEl.addEventListener("dblclick", function(){
+  if (luffyAI.state === "sleeping") luffySetState("idle");
+  else { luffySetState("sleeping"); snotPhase = 0; }
+});
+luffyEl.addEventListener("contextmenu", function(e){
+  e.preventDefault();
+  if (luffyAI.state !== "laughing" && luffyAI.state !== "celebrating") {
+    luffySetState("laughing");
+  }
+});
+// Head pat: hover 2 seconds
+var hoverTimer = null;
+luffyEl.addEventListener("mouseenter", function(){
+  hoverTimer = setTimeout(function(){
+    if (!dragging && luffyAI.state === "idle") {
+      luffyImg.style.transform = "rotate(-15deg)";
+      luffyBubble("嘻嘻~", 1500);
+      // Spawn hearts
+      for (var i = 0; i < 5; i++) {
+        (function(delay){
+          setTimeout(function(){
+            var heart = document.createElement("div"); heart.className = "heart";
+            heart.textContent = ["❤","💕","💖"][Math.floor(Math.random()*3)];
+            heart.style.left = (30 + Math.random()*40) + "%";
+            heart.style.top = (10 + Math.random()*20) + "%";
+            heart.style.animationDelay = "0s";
+            effectsEl.style.display = "block"; effectsEl.appendChild(heart);
+            setTimeout(function(){ if(heart.parentNode) heart.remove(); }, 1200);
+          }, delay);
+        })(i * 150);
+      }
+      setTimeout(function(){
+        if (luffyAI.state === "idle") luffyImg.style.transform = "";
+        effectsEl.innerHTML = ""; effectsEl.style.display = "none";
+      }, 1500);
+    }
+  }, 2000);
+});
+luffyEl.addEventListener("mouseleave", function(){
+  clearTimeout(hoverTimer);
+  if (luffyAI.state === "idle") luffyImg.style.transform = "";
+});
+
+// ── 键盘快捷键 ──
+document.addEventListener("keydown", function(e){
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (pomoRunning) pomoPause(); else pomoStart();
+  }
+});
+
+// ── 启动 ──
+luffySetState("idle");
+requestAnimationFrame(luffyLoop);
+scheduleWalk();
+loadData();
+</script>
+</body>
+</html>
